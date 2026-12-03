@@ -1,0 +1,139 @@
+# antalya-bul-beni
+
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Antalya Bul Beni | İlan Kataloğu</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#10131b;color:white;font-family:Arial,sans-serif}
+header{background:#171e2c;padding:24px 16px;text-align:center}
+header h1{margin:0;color:#fff}
+header p{color:#b9c2d0}
+main{max-width:1100px;margin:auto;padding:18px}
+button{background:#2475dc;color:white;border:0;padding:12px 17px;border-radius:9px;font-size:15px;cursor:pointer}
+input,textarea{width:100%;padding:13px;margin:8px 0;background:#202938;color:white;border:1px solid #445064;border-radius:8px;font-size:16px}
+textarea{min-height:100px}
+#panel{background:#192232;padding:18px;border-radius:12px;margin-bottom:24px}
+#grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(155px,1fr));gap:14px}
+.card{background:#1b2433;border-radius:12px;overflow:hidden;cursor:pointer}
+.card img{width:100%;height:190px;object-fit:cover}
+.card div{padding:12px}
+.card h3{margin:0 0 8px}
+.card p{color:#bdc7d6;font-size:14px}
+#detail{display:none;background:#1b2433;padding:18px;border-radius:12px}
+#detail img{width:100%;max-height:500px;object-fit:contain}
+#detailText{white-space:pre-wrap;color:#d5dce7}
+.small{color:#aab5c5;font-size:13px}
+</style>
+</head>
+<body>
+<header>
+<h1>ANTALYA BUL BENİ</h1>
+<p>Antalya ilan kataloğu</p>
+</header>
+
+<main>
+<section id="panel">
+<h2>Yeni İlan Ekle</h2>
+<input id="photo" type="file" accept="image/*">
+<input id="name" placeholder="İlan başlığı">
+<textarea id="description" placeholder="İlan açıklaması ve bilgiler"></textarea>
+<input id="area" placeholder="Bölge / İlçe">
+<button onclick="addListing()">İlanı Kaydet</button>
+<p class="small">Not: Bu başlangıç sürümü ilanları yalnızca bu tarayıcıda saklar.</p>
+</section>
+
+<section id="catalog">
+<h2>İlan Kataloğu</h2>
+<div id="grid"></div>
+</section>
+
+<section id="detail">
+<button onclick="goBack()">← Kataloğa dön</button>
+<h2 id="detailName"></h2>
+<img id="detailPhoto">
+<p id="detailArea"></p>
+<p id="detailText"></p>
+</section>
+</main>
+
+<script>
+let listings=JSON.parse(localStorage.getItem("antalyaListings")||"[]");
+
+function render(){
+ document.getElementById("grid").innerHTML="";
+ listings.forEach((item,i)=>{
+  let card=document.createElement("article");
+  card.className="card";
+  card.innerHTML=`<img src="${item.photo}"><div><h3></h3><p></p></div>`;
+  card.querySelector("h3").textContent=item.name;
+  card.querySelector("p").textContent=item.area;
+  card.onclick=()=>showDetail(i);
+  document.getElementById("grid").appendChild(card);
+ });
+}
+
+function addListing(){
+ let file=document.getElementById("photo").files[0];
+ let name=document.getElementById("name").value.trim();
+ let description=document.getElementById("description").value.trim();
+ let area=document.getElementById("area").value.trim();
+
+ if(!file||!name||!description){
+  alert("Fotoğraf, başlık ve açıklama gerekli.");
+  return;
+ }
+
+ let reader=new FileReader();
+ reader.onload=()=>{
+  let img=new Image();
+  img.onload=()=>{
+   let canvas=document.createElement("canvas");
+   let scale=Math.min(1,1000/img.width);
+   canvas.width=img.width*scale;
+   canvas.height=img.height*scale;
+   canvas.getContext("2d").drawImage(img,0,0,canvas.width,canvas.height);
+   let photo=canvas.toDataURL("image/jpeg",0.75);
+   listings.push({photo,name,description,area});
+   try{
+    localStorage.setItem("antalyaListings",JSON.stringify(listings));
+   }catch(e){
+    listings.pop();
+    alert("Tarayıcı depolama alanı doldu. Daha küçük bir fotoğraf seç.");
+    return;
+   }
+   render();
+   document.getElementById("photo").value="";
+   document.getElementById("name").value="";
+   document.getElementById("description").value="";
+   document.getElementById("area").value="";
+   alert("İlan kaydedildi.");
+  };
+  img.src=reader.result;
+ };
+ reader.readAsDataURL(file);
+}
+
+function showDetail(i){
+ let item=listings[i];
+ document.getElementById("catalog").style.display="none";
+ document.getElementById("panel").style.display="none";
+ document.getElementById("detail").style.display="block";
+ document.getElementById("detailName").textContent=item.name;
+ document.getElementById("detailPhoto").src=item.photo;
+ document.getElementById("detailArea").textContent=item.area;
+ document.getElementById("detailText").textContent=item.description;
+}
+
+function goBack(){
+ document.getElementById("detail").style.display="none";
+ document.getElementById("catalog").style.display="block";
+ document.getElementById("panel").style.display="block";
+}
+render();
+</script>
+</body>
+</html>

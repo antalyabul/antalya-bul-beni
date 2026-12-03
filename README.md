@@ -1,1 +1,0 @@
-# antalya-bul-beni
