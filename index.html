@@ -137,3 +137,265 @@ render();
 </script>
 </body>
 </html>
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#f4c4d4">
+<title>ANTALYA BUL BENİ | ANTALYA ESC</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+:root{--pink:#d95d8a;--pink-dark:#b83e70;--ink:#21151b;--muted:#765e68;--paper:#fff8fb;--line:#f0cbd9}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:linear-gradient(135deg,#f9dce7,#f3c1d3 55%,#f9e8ee);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;min-height:100vh}
+body:before{content:"♡  ♥  ♡  ♥  ♡  ♥  ♡";position:fixed;inset:0;z-index:-1;opacity:.13;color:#c43f75;font-size:clamp(30px,6vw,70px);line-height:2.2;letter-spacing:18px;word-break:break-all;pointer-events:none}
+header{padding:34px 16px 26px;text-align:center;background:rgba(255,248,251,.78);border-bottom:1px solid var(--line);backdrop-filter:blur(12px)}
+h1{margin:0;font-size:clamp(29px,7vw,48px);letter-spacing:1.5px;color:#21151b}
+header p{margin:8px 0 0;font-size:clamp(15px,3vw,19px);font-weight:800;letter-spacing:4px;color:var(--pink-dark)}
+main{width:min(1080px,100%);margin:auto;padding:22px 16px 56px}
+.topbar{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:18px}
+h2{margin:0 0 16px;font-size:22px}
+button{border:0;border-radius:12px;padding:12px 17px;background:var(--pink);color:white;font-size:15px;font-weight:750;cursor:pointer}
+button:hover{background:var(--pink-dark)}
+button.secondary{background:#fff;color:var(--pink-dark);border:1px solid var(--line)}
+button.danger{background:#8f294e}
+button:disabled{opacity:.55;cursor:not-allowed}
+.panel{background:rgba(255,248,251,.91);border:1px solid var(--line);border-radius:18px;padding:18px;box-shadow:0 10px 30px #9c41631a;margin-bottom:20px}
+#loginPanel,#adminPanel,#detail{display:none}
+input,textarea{display:block;width:100%;padding:14px;margin:9px 0 14px;border:1px solid #e8b6ca;border-radius:11px;background:#fff;color:var(--ink);font:inherit}
+textarea{min-height:115px;resize:vertical}
+label{font-weight:700;font-size:14px}
+.small{font-size:13px;color:var(--muted);line-height:1.5}
+#grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(165px,1fr));gap:15px}
+.card{background:#fff9fc;border:1px solid var(--line);border-radius:16px;overflow:hidden;cursor:pointer;box-shadow:0 7px 20px #8f31551a;transition:transform .15s}
+.card:active{transform:scale(.985)}
+.card img{display:block;width:100%;height:220px;object-fit:cover;background:#f4d8e3}
+.card-body{padding:13px}
+.card h3{margin:0;color:#34202a;font-size:17px;overflow-wrap:anywhere}
+.card .hint{margin:7px 0 0;color:var(--muted);font-size:13px}
+#detail img{display:block;width:100%;max-height:580px;object-fit:contain;border-radius:12px;background:#f6e2e9}
+#detailText{white-space:pre-wrap;line-height:1.6;overflow-wrap:anywhere}
+.admin-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+footer{text-align:center;padding:22px 12px;color:var(--pink-dark);font-weight:900;letter-spacing:2px;border-top:1px solid var(--line);background:#fff8fbad}
+#status{margin:12px 0;color:var(--pink-dark);font-weight:700;min-height:20px}
+.empty{padding:25px;text-align:center;color:var(--muted);background:#fff8fb;border:1px dashed #dfa9bd;border-radius:15px}
+@media(min-width:700px){main{padding-top:30px}#grid{grid-template-columns:repeat(auto-fill,minmax(205px,1fr))}.card img{height:260px}}
+</style>
+</head>
+<body>
+<header>
+  <h1>ANTALYA BUL BENİ</h1>
+  <p>ANTALYA ESC</p>
+</header>
+<main>
+  <div class="topbar">
+    <div><strong>İlan Kataloğu</strong><div class="small">İlanları incelemek için bir karta dokun.</div></div>
+    <button class="secondary" id="loginToggle" type="button">Yönetici</button>
+  </div>
+
+  <section class="panel" id="loginPanel">
+    <h2>Yönetici Girişi</h2>
+    <form id="loginForm">
+      <label for="email">E-posta</label><input id="email" type="email" autocomplete="username" required>
+      <label for="password">Şifre</label><input id="password" type="password" autocomplete="current-password" required>
+      <button type="submit">Giriş yap</button>
+      <button class="secondary" type="button" id="cancelLogin">Vazgeç</button>
+    </form>
+    <div id="loginStatus" class="small" aria-live="polite"></div>
+  </section>
+
+  <section class="panel" id="adminPanel">
+    <div class="topbar"><h2>Yönetim Paneli</h2><button class="secondary" id="logoutBtn" type="button">Çıkış</button></div>
+    <form id="listingForm">
+      <input type="hidden" id="editId">
+      <label for="title">İlan başlığı</label><input id="title" maxlength="100" required placeholder="İlan başlığı">
+      <label for="description">İlan açıklaması</label><textarea id="description" maxlength="5000" required placeholder="İlan açıklaması ve bilgiler"></textarea>
+      <label for="photo">Fotoğraf (iPhone’dan seçebilirsin)</label><input id="photo" type="file" accept="image/*">
+      <div class="small">Yeni ilan eklerken fotoğraf seç. Düzenleme sırasında fotoğrafı değiştirmek zorunda değilsin.</div>
+      <div class="admin-actions"><button id="saveBtn" type="submit">İlanı kaydet</button><button class="secondary" id="clearForm" type="button">Formu temizle</button></div>
+    </form>
+    <div id="adminStatus" class="small" aria-live="polite"></div>
+  </section>
+
+  <section id="catalog">
+    <div id="grid"><div class="empty">İlanlar yükleniyor…</div></div>
+  </section>
+
+  <section class="panel" id="detail">
+    <button class="secondary" id="backBtn" type="button">← Kataloğa dön</button>
+    <h2 id="detailTitle" style="margin-top:18px"></h2>
+    <img id="detailPhoto" alt="İlan fotoğrafı">
+    <p id="detailText"></p>
+    <div id="detailAdminActions" class="admin-actions"></div>
+  </section>
+</main>
+<footer>MUTLULUK ADRESİ</footer>
+
+<script>
+(() => {
+  // Bu iki değer Supabase projenizin herkese açık bağlantı bilgileridir.
+  const SUPABASE_URL = "https://igzkqihajzwtsnfavvwb.supabase.co";
+  const SUPABASE_KEY = "sb_publishable_fADKQzklvFuCLh6FardZfw_zwBAxC5W";
+  const OWNER_UID = "7584b81e-f069-495c-b9bf-128172bce9c3";
+  const BUCKET = "listing-photos";
+  const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+  const $ = id => document.getElementById(id);
+  let currentUser = null;
+  let listings = [];
+  let activeListing = null;
+
+  function status(id, message, error=false) {
+    const el = $(id); el.textContent = message;
+    el.style.color = error ? "#a12650" : "#765e68";
+  }
+  function showCatalog() {
+    $("detail").style.display = "none";
+    $("catalog").style.display = "block";
+    activeListing = null;
+  }
+  function showDetail(item) {
+    activeListing = item;
+    $("catalog").style.display = "none";
+    $("detail").style.display = "block";
+    $("detailTitle").textContent = item.title || "İlan";
+    $("detailPhoto").src = item.photo_url || "";
+    $("detailPhoto").style.display = item.photo_url ? "block" : "none";
+    $("detailText").textContent = item.description || "";
+    const actions = $("detailAdminActions"); actions.replaceChildren();
+    if (currentUser && currentUser.id === OWNER_UID) {
+      const edit = document.createElement("button"); edit.textContent = "İlanı düzenle";
+      edit.onclick = () => editListing(item);
+      const del = document.createElement("button"); del.textContent = "İlanı sil"; del.className = "danger";
+      del.onclick = () => deleteListing(item);
+      actions.append(edit, del);
+    }
+    window.scrollTo({top:0,behavior:"smooth"});
+  }
+  function render() {
+    const grid = $("grid"); grid.replaceChildren();
+    if (!listings.length) {
+      const empty = document.createElement("div"); empty.className = "empty";
+      empty.textContent = "Henüz yayınlanmış ilan bulunmuyor.";
+      grid.append(empty); return;
+    }
+    listings.forEach(item => {
+      const card = document.createElement("article"); card.className = "card";
+      if (item.photo_url) {
+        const img = document.createElement("img"); img.src = item.photo_url; img.alt = item.title || "İlan fotoğrafı"; img.loading = "lazy"; card.append(img);
+      }
+      const body = document.createElement("div"); body.className = "card-body";
+      const title = document.createElement("h3"); title.textContent = item.title || "İlan";
+      const hint = document.createElement("p"); hint.className = "hint"; hint.textContent = "Detayları görüntüle";
+      body.append(title,hint); card.append(body); card.onclick = () => showDetail(item); grid.append(card);
+    });
+  }
+  async function loadListings() {
+    $("grid").innerHTML = '<div class="empty">İlanlar yükleniyor…</div>';
+    const {data,error} = await db.from("listings").select("id,title,description,photo_url,created_at").order("created_at",{ascending:false});
+    if (error) { $("grid").innerHTML = ""; status("adminStatus",""); const e=document.createElement("div");e.className="empty";e.textContent="İlanlar şu anda yüklenemedi. Supabase tablo ve okuma izinlerini kontrol etmek gerekiyor."; $("grid").append(e); console.error(error); return; }
+    listings = data || []; render();
+    if (activeListing) {
+      const updated = listings.find(x => x.id === activeListing.id);
+      if (updated) showDetail(updated); else showCatalog();
+    }
+  }
+  function updateAuthUI() {
+    const owner = !!(currentUser && currentUser.id === OWNER_UID);
+    $("adminPanel").style.display = owner ? "block" : "none";
+    $("loginToggle").textContent = owner ? "Yönetim açık" : "Yönetici";
+    if (!owner) $("loginPanel").style.display = "none";
+    if (!owner && currentUser) db.auth.signOut();
+    if (owner) status("loginStatus","Yönetici oturumu açık.");
+  }
+  async function refreshUser() {
+    const {data} = await db.auth.getUser();
+    currentUser = data?.user || null;
+    if (currentUser && currentUser.id !== OWNER_UID) {
+      await db.auth.signOut(); currentUser = null;
+      status("loginStatus","Bu hesap yönetici olarak yetkili değil.",true);
+    }
+    updateAuthUI();
+  }
+  $("loginToggle").onclick = () => {
+    if (currentUser?.id === OWNER_UID) {
+      $("adminPanel").scrollIntoView({behavior:"smooth"});
+    } else {
+      $("loginPanel").style.display = $("loginPanel").style.display === "block" ? "none" : "block";
+      $("loginPanel").scrollIntoView({behavior:"smooth"});
+    }
+  };
+  $("cancelLogin").onclick = () => $("loginPanel").style.display = "none";
+  $("loginForm").onsubmit = async e => {
+    e.preventDefault(); status("loginStatus","Giriş yapılıyor…");
+    const {data,error} = await db.auth.signInWithPassword({email:$("email").value.trim(),password:$("password").value});
+    if (error) { status("loginStatus","Giriş başarısız. E-posta ve şifreyi kontrol et.",true); return; }
+    currentUser = data.user;
+    if (currentUser.id !== OWNER_UID) {
+      await db.auth.signOut(); currentUser = null;
+      status("loginStatus","Bu hesap yönetici olarak yetkili değil.",true); return;
+    }
+    $("loginPanel").style.display = "none"; updateAuthUI(); status("adminStatus","Yönetici girişi başarılı.");
+  };
+  $("logoutBtn").onclick = async () => { await db.auth.signOut(); currentUser=null; updateAuthUI(); showCatalog(); status("loginStatus","Oturum kapatıldı."); };
+  $("backBtn").onclick = showCatalog;
+
+  function clearForm() {
+    $("listingForm").reset(); $("editId").value = ""; $("saveBtn").textContent = "İlanı kaydet";
+  }
+  $("clearForm").onclick = clearForm;
+  function editListing(item) {
+    showCatalog(); $("adminPanel").scrollIntoView({behavior:"smooth"});
+    $("editId").value = item.id; $("title").value = item.title || "";
+    $("description").value = item.description || ""; $("saveBtn").textContent = "Değişiklikleri kaydet";
+  }
+  async function uploadPhoto(file) {
+    const ext = (file.name.split(".").pop() || "jpg").toLowerCase().replace(/[^a-z0-9]/g,"") || "jpg";
+    const path = `${crypto.randomUUID()}.${ext}`;
+    const {error} = await db.storage.from(BUCKET).upload(path,file,{cacheControl:"3600",upsert:false,contentType:file.type || "image/jpeg"});
+    if (error) throw error;
+    return db.storage.from(BUCKET).getPublicUrl(path).data.publicUrl;
+  }
+  $("listingForm").onsubmit = async e => {
+    e.preventDefault();
+    if (!currentUser || currentUser.id !== OWNER_UID) { status("adminStatus","Önce yönetici girişi yapmalısın.",true); return; }
+    const id = $("editId").value;
+    const file = $("photo").files[0];
+    const title = $("title").value.trim();
+    const description = $("description").value.trim();
+    if (!title || !description || (!id && !file)) { status("adminStatus","Yeni ilan için başlık, açıklama ve fotoğraf gerekli.",true); return; }
+    $("saveBtn").disabled = true; status("adminStatus","Kaydediliyor…");
+    try {
+      let photo_url = null;
+      if (file) photo_url = await uploadPhoto(file);
+      const payload = {title,description};
+      if (photo_url) payload.photo_url = photo_url;
+      const result = id
+        ? await db.from("listings").update(payload).eq("id",id).select().single()
+        : await db.from("listings").insert(payload).select().single();
+      if (result.error) throw result.error;
+      clearForm(); status("adminStatus","İlan başarıyla kaydedildi."); await loadListings(); showCatalog();
+    } catch(err) {
+      console.error(err); status("adminStatus","Kaydedilemedi. Tablo ve fotoğraf yükleme izinlerini kontrol et.",true);
+    } finally { $("saveBtn").disabled = false; }
+  };
+  async function deleteListing(item) {
+    if (!confirm(`“${item.title}” ilanı silinsin mi?`)) return;
+    status("adminStatus","İlan siliniyor…");
+    const {error} = await db.from("listings").delete().eq("id",item.id);
+    if (error) { status("adminStatus","İlan silinemedi. Yönetici izinlerini kontrol et.",true); return; }
+    status("adminStatus","İlan silindi."); showCatalog(); await loadListings();
+  }
+
+  db.auth.onAuthStateChange((_event,session) => {
+    currentUser = session?.user || null;
+    if (currentUser && currentUser.id !== OWNER_UID) { db.auth.signOut(); currentUser=null; }
+    updateAuthUI();
+  });
+  refreshUser().then(loadListings);
+})();
+</script>
+</body>
+</html>
