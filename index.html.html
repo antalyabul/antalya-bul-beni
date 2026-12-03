@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#f4c4d4"><title>ANTALYA BUL BENİ</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:Arial,sans-serif;color:#24151c;background:linear-gradient(135deg,#fde8ef,#f3bfd1 55%,#fff0f5);min-height:100vh}
+body:before{content:"♡ ♥ ♡ ♥ ♡ ♥ ♡ ♥ ♡ ♥";position:fixed;inset:0;z-index:-1;color:#d95f8d;opacity:.13;font-size:35px;line-height:2.4;letter-spacing:18px;overflow:hidden;word-break:break-all;pointer-events:none}
+header,footer{text-align:center;background:#fff8fbdd;padding:28px 14px;border-bottom:1px solid #efc3d4}h1{font-size:clamp(30px,7vw,48px);margin:0}header p{font-weight:bold;letter-spacing:3px;color:#d34e83;margin:12px 0 0}
+main{max-width:1100px;margin:auto;padding:20px 14px 65px}.bar{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:18px}h2{margin:0 0 14px}
+button{border:0;border-radius:11px;padding:12px 16px;background:#e879a2;color:white;font-weight:bold;font-size:15px;cursor:pointer}.secondary{background:white;color:#9c3c64;border:1px solid #efc3d4}.danger{background:#9e244f}
+#grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:15px}.card,#detail,#admin,#login{background:#fff9fc;border:1px solid #efc3d4;border-radius:16px;overflow:hidden;box-shadow:0 8px 22px #9c3c6414}.card{cursor:pointer}.card img{width:100%;height:215px;object-fit:cover;display:block;background:#f8dce6}.info{padding:12px}.info h3{margin:0;color:#512137}
+#detail,#admin,#login{padding:17px}#detail{display:none}#detail img{width:100%;max-height:580px;object-fit:contain;margin:12px 0;border-radius:10px}#detailText{white-space:pre-wrap;line-height:1.6}
+#admin,#login{display:none;margin-bottom:18px}input,textarea{width:100%;padding:13px;margin:7px 0 13px;border:1px solid #e6b5c8;border-radius:10px;font-size:16px;background:white;color:#24151c}textarea{min-height:110px}.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}.small{font-size:13px;color:#85576b}.empty{padding:32px;text-align:center;background:#fff9fc;border:1px dashed #df9ab4;border-radius:15px}.hidden{display:none!important}
+footer{border-top:1px solid #efc3d4;border-bottom:0;color:#c44379;font-weight:900;letter-spacing:3px}
+</style></head>
+<body>
+<header><h1>ANTALYA BUL BENİ</h1><p>ANTALYA ESC</p></header>
+<main>
+<div class="bar"><h2 id="heading">İlan Kataloğu</h2><button class="secondary" id="adminToggle">Yönetici</button></div>
+<section id="login"><h2>Yönetici Girişi</h2><form id="loginForm"><input id="email" type="email" placeholder="E-posta adresi" autocomplete="username" required><input id="password" type="password" placeholder="Şifre" autocomplete="current-password" required><button>Giriş yap</button> <button type="button" class="secondary" id="cancelLogin">Vazgeç</button></form><p id="loginMsg" class="small"></p></section>
+<section id="admin"><div class="bar"><h2>İlan Yönetimi</h2><button class="secondary" id="logout">Çıkış</button></div>
+<form id="listingForm"><input id="title" maxlength="120" placeholder="İlan başlığı" required><textarea id="description" placeholder="İlan açıklaması ve bilgiler" required></textarea><label class="small">İlan fotoğrafı</label><input id="photo" type="file" accept="image/*"><div class="actions"><button id="save">İlanı kaydet</button><button type="button" class="secondary hidden" id="cancelEdit">İptal</button></div><p class="small">Yeni ilan için fotoğraf seç. Düzenlerken fotoğrafı değiştirmek zorunda değilsin.</p></form><p id="adminMsg" class="small"></p></section>
+<section id="catalog"><div id="grid"></div><div id="empty" class="empty hidden">Henüz ilan bulunmuyor.</div></section>
+<section id="detail"><button class="secondary" id="back">← Kataloğa dön</button><h2 id="detailTitle"></h2><img id="detailImage" alt="İlan fotoğrafı"><p id="detailText"></p><div id="detailActions" class="actions hidden"><button id="edit">Düzenle</button><button class="danger" id="remove">Sil</button></div></section>
+</main><footer>MUTLULUK ADRESİ</footer>
+<script>
+const SUPABASE_URL="https://igzkqihajzwtsnfavvwb.supabase.co";
+const SUPABASE_KEY="sb_publishable_fADKQzklvFuCLh6FardZfw_zwBAxC5W";
+const OWNER_UID="7584b81e-f069-495c-b9bf-128172bce9c3";
+const BUCKET="listing-photos",db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+const $=id=>document.getElementById(id);let items=[],isAdmin=false,editingId=null,selected=null;
+const msg=(id,s)=>$(id).textContent=s||"";
+const imageUrl=p=>p?(p.startsWith("http")?p:db.storage.from(BUCKET).getPublicUrl(p).data.publicUrl):"";
+async function load(){const {data,error}=await db.from("listings").select("id,title,description,photo_url,created_at").order("created_at",{ascending:false});if(error){msg("empty","İlanlar yüklenemedi. Lütfen sayfayı yenileyin.");$("empty").classList.remove("hidden");console.error(error);return}items=data||[];render()}
+function render(){$("grid").replaceChildren();$("empty").classList.toggle("hidden",items.length>0);items.forEach(x=>{const c=document.createElement("article");c.className="card";const im=document.createElement("img");im.src=imageUrl(x.photo_url);im.alt=x.title;im.loading="lazy";const d=document.createElement("div");d.className="info";const h=document.createElement("h3");h.textContent=x.title;d.append(h);c.append(im,d);c.onclick=()=>show(x.id);$("grid").append(c)})}
+function show(id){selected=items.find(x=>x.id===id);if(!selected)return;$("catalog").classList.add("hidden");$("detail").style.display="block";$("detailTitle").textContent=selected.title;$("detailText").textContent=selected.description;$("detailImage").src=imageUrl(selected.photo_url);$("detailActions").classList.toggle("hidden",!isAdmin);$("heading").textContent="İlan Detayı"}
+function back(){selected=null;$("detail").style.display="none";$("catalog").classList.remove("hidden");$("heading").textContent="İlan Kataloğu"}
+function resetForm(){editingId=null;$("listingForm").reset();$("save").textContent="İlanı kaydet";$("cancelEdit").classList.add("hidden")}
+$("adminToggle").onclick=async()=>{const {data}=await db.auth.getSession();if(data.session)$("admin").style.display=$("admin").style.display==="block"?"none":"block";else $("login").style.display=$("login").style.display==="block"?"none":"block"};
+$("cancelLogin").onclick=()=>$("login").style.display="none";
+$("loginForm").onsubmit=async e=>{e.preventDefault();msg("loginMsg","Giriş yapılıyor...");const {data,error}=await db.auth.signInWithPassword({email:$("email").value.trim(),password:$("password").value});if(error){msg("loginMsg","Giriş başarısız. E-posta ve şifreyi kontrol et.");return}if(data.user.id!==OWNER_UID){await db.auth.signOut();msg("loginMsg","Bu hesap yönetici olarak yetkili değil.");return}isAdmin=true;$("login").style.display="none";$("admin").style.display="block";render();if(selected)$("detailActions").classList.remove("hidden");msg("adminMsg","Yönetici girişi başarılı.")};
+$("logout").onclick=async()=>{await db.auth.signOut();isAdmin=false;$("admin").style.display="none";$("detailActions").classList.add("hidden");back();render()};
+$("back").onclick=back;$("cancelEdit").onclick=()=>{resetForm();$("admin").style.display="none";back()};
+$("edit").onclick=()=>{if(!isAdmin||!selected)return;editingId=selected.id;$("title").value=selected.title;$("description").value=selected.description;$("save").textContent="Değişiklikleri kaydet";$("cancelEdit").classList.remove("hidden");$("detail").style.display="none";$("catalog").classList.add("hidden");$("admin").style.display="block";$("heading").textContent="İlanı Düzenle";scrollTo(0,0)};
+async function upload(file){const ext=(file.name.split(".").pop()||"jpg").toLowerCase().replace(/[^a-z0-9]/g,"")||"jpg";const path=crypto.randomUUID()+"."+ext;const {error}=await db.storage.from(BUCKET).upload(path,file,{contentType:file.type||"image/jpeg"});if(error)throw error;return path}
+$("listingForm").onsubmit=async e=>{e.preventDefault();if(!isAdmin)return;const title=$("title").value.trim(),description=$("description").value.trim(),file=$("photo").files[0];$("save").disabled=true;msg("adminMsg","Kaydediliyor...");try{let photo_url=editingId?(items.find(x=>x.id===editingId)?.photo_url||null):null;if(file)photo_url=await upload(file);if(!editingId&&!photo_url)throw Error("Yeni ilan için fotoğraf seçmelisin.");const result=editingId?await db.from("listings").update({title,description,photo_url}).eq("id",editingId):await db.from("listings").insert({title,description,photo_url});if(result.error)throw result.error;msg("adminMsg","İlan kaydedildi.");resetForm();$("admin").style.display="none";back();await load()}catch(err){console.error(err);msg("adminMsg","Kaydedilemedi: "+(err.message||"Hata"))}finally{$("save").disabled=false}};
+$("remove").onclick=async()=>{if(!isAdmin||!selected||!confirm("Bu ilanı silmek istiyor musun?"))return;const {error}=await db.from("listings").delete().eq("id",selected.id);if(error){alert("İlan silinemedi.");return}back();await load()};
+db.auth.getSession().then(({data})=>{isAdmin=!!data.session&&data.session.user.id===OWNER_UID;if(isAdmin)$("admin").style.display="block";load()});
+db.auth.onAuthStateChange((_event,session)=>{isAdmin=!!session&&session.user.id===OWNER_UID;$("detailActions").classList.toggle("hidden",!isAdmin);if(!isAdmin)$("admin").style.display="none";render()});
+</script></body></html>
